@@ -1,3 +1,6 @@
+import { getLibraryApi } from '@jellyfin/sdk/lib/utils/api/library-api';
+import { getFolderView } from 'components/router/folderView';
+import { toItemsRequest } from 'lib/jellyfin-apiclient/utils/legacyItemsQuery';
 import globalize from 'lib/globalize';
 import listView from 'components/listview/listview';
 import * as userSettings from 'scripts/settings/userSettings';
@@ -343,7 +346,17 @@ function getItems(instance, params, item, sortBy, startIndex, limit) {
         query.Recursive = true;
     }
 
-    return apiClient.getItems(apiClient.getCurrentUserId(), modifyQueryWithFilters(instance, query));
+    const request = modifyQueryWithFilters(instance, query);
+    if (params.context === CollectionType.Folders && !instance.queryRecursive) {
+        // Pass folderView as an Axios parameter until the generated SDK exposes it.
+        return getLibraryApi(ServerConnections.getApi(params.serverId)).getItems({
+            ...toItemsRequest(request),
+            userId: apiClient.getCurrentUserId(),
+            recursive: false
+        }, { params: { folderView: true } }).then(({ data }) => data);
+    }
+
+    return apiClient.getItems(apiClient.getCurrentUserId(), request);
 }
 
 function getItem(params) {
@@ -533,7 +546,6 @@ class ItemsView {
             let preferDisc;
             let preferLogo;
             let defaultShape;
-            const item = self.currentItem;
             let lines = settings.showTitle ? 2 : 0;
 
             if (settings.imageType === 'banner') {
@@ -627,8 +639,9 @@ class ItemsView {
             posterOptions.lines = lines;
             posterOptions.items = items;
 
-            if (item && item.CollectionType === CollectionType.Folders) {
-                posterOptions.context = 'folders';
+            if (self.itemsContainer.folderView) {
+                posterOptions.folderView = self.itemsContainer.folderView;
+                posterOptions.context = posterOptions.folderView.context;
             }
 
             return cardBuilder.getCardsHtml(posterOptions);
@@ -874,6 +887,7 @@ class ItemsView {
                 }
 
                 self.currentItem = item;
+                self.itemsContainer.folderView = getFolderView(item, params);
                 const refresh = !isRestored;
                 self.itemsContainer.resume({
                     refresh: refresh

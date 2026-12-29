@@ -161,6 +161,7 @@ function showContextMenu(card, options = {}) {
                 playlistPerms
             ]) => {
                 return itemContextMenu.show({
+                    folderView: dom.parentWithClass(card, 'itemsContainer')?.folderView,
                     item,
                     play: true,
                     queue: true,
@@ -245,7 +246,8 @@ function executeAction(card, target, action) {
         case ItemAction.Link:
             appRouter.showItem(item, {
                 context: card.getAttribute('data-context'),
-                parentId: card.getAttribute('data-parentid')
+                parentId: card.getAttribute('data-parentid'),
+                ...itemsContainer?.folderView
             });
             break;
         case ItemAction.ProgramDialog:

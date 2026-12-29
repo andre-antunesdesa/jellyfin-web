@@ -433,7 +433,7 @@ function getCardFooterText(item, apiClient, options, footerClass, progressHtml, 
             Type: item.Type,
             CollectionType: item.CollectionType,
             IsFolder: item.IsFolder
-        }, null, null, options.context));
+        }, null, null, options.folderView || { context: options.context }));
     }
 
     if (showOtherText) {
@@ -612,10 +612,10 @@ function getCardFooterText(item, apiClient, options, footerClass, progressHtml, 
  * @param {Object} item - Item used to generate the action button.
  * @param {string} text - Text of the action button.
  * @param {string} serverId - ID of the server.
- * @param {string} [context] - Router context (e.g. `folders`) used to resolve the link URL, so the title links to the same view as the card image.
+ * @param {Object} [options] - Router options used to resolve the link URL, so the title links to the same view as the card image.
  * @returns {string} HTML markup of the action button.
  */
-function getTextActionButton(item, text, serverId, context) {
+function getTextActionButton(item, text, serverId, options) {
     if (!text) {
         text = itemHelper.getDisplayName(item);
     }
@@ -626,7 +626,7 @@ function getTextActionButton(item, text, serverId, context) {
         return text;
     }
 
-    const url = appRouter.getRouteUrl(item, { context });
+    const url = appRouter.getRouteUrl(item, options);
     let html = '<a href="' + url + '" ' + itemShortcuts.getShortcutAttributesHtml(item, serverId) + ' class="itemAction textActionButton" title="' + text + `" data-action="${ItemAction.Link}">`;
     html += text;
     html += '</a>';
@@ -869,7 +869,7 @@ function buildCard(index, item, apiClient, options) {
     } else {
         const cardImageContainerAriaLabelAttribute = ` aria-label="${escapeHtml(item.Name)}" role="img"`;
 
-        const url = appRouter.getRouteUrl(item);
+        const url = appRouter.getRouteUrl(item, options.folderView);
         // Don't use the IMG tag with safari because it puts a white border around it
         cardImageContainerOpen = imgUrl ? ('<a href="' + url + '" data-action="' + action + '" class="' + cardImageContainerClasses + ' ' + cardContentClass + ' itemAction lazy" data-src="' + imgUrl + '" ' + blurhashAttrib + cardImageContainerAriaLabelAttribute + '>') : ('<a href="' + url + '" data-action="' + action + '" class="' + cardImageContainerClasses + ' ' + cardContentClass + ' itemAction"' + cardImageContainerAriaLabelAttribute + '>');
 

@@ -2,9 +2,10 @@ import type { LibraryApiGetItemsRequest } from '@jellyfin/sdk/lib/generated-clie
 
 /**
  * Legacy `ApiClient.getItems` queries use PascalCase keys and comma-separated strings for lists.
- * The SDK uses camelCase keys and arrays. This is only for the public playback boundary
+ * The SDK uses camelCase keys and arrays. This is for the public playback boundary
  * (`playbackManager.getItemsForPlayback` and `play({ queryOptions })`), where external callers
- * still pass the legacy shape. Remove it together with those legacy inputs.
+ * still pass the legacy shape, and for the legacy Folders list filters.
+ * Remove it together with those legacy inputs.
  */
 
 type ItemsParam = keyof LibraryApiGetItemsRequest;

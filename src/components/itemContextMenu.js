@@ -544,7 +544,7 @@ function executeCommand(item, id, options) {
                 getResolveFunction(resolve, id)();
                 break;
             case 'open':
-                appRouter.showItem(item);
+                appRouter.showItem(item, options.folderView);
                 getResolveFunction(resolve, id)();
                 break;
             case 'play':

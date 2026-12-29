@@ -2,6 +2,7 @@ import { CollectionType } from '@jellyfin/sdk/lib/generated-client/models/collec
 
 import { setBackdropTransparency } from '../backdrop/backdrop';
 import globalize from '../../lib/globalize';
+import { getFolderViewUrl } from './folderView';
 import itemHelper from '../itemHelper';
 import loading from '../loading/loading';
 import alert from '../alert';
@@ -403,7 +404,12 @@ class AppRouter {
             return url;
         }
 
-        if (context !== 'folders' && !itemHelper.isLocalItem(item)) {
+        if (context === CollectionType.Folders && !itemHelper.isLocalItem(item)) {
+            const folderUrl = getFolderViewUrl(item, options);
+            if (folderUrl) return folderUrl;
+        }
+
+        if (context !== CollectionType.Folders && !itemHelper.isLocalItem(item)) {
             const isModernLayout = layoutManager.modern;
 
             if (isModernLayout && item.CollectionType == CollectionType.Books) {
