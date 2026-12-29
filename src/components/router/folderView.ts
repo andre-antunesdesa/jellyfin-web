@@ -44,3 +44,7 @@ export function getFolderViewUrl(item: ItemDto, view?: FolderView) {
         return `#/list?parentId=${item.Id}&serverId=${item.ServerId}&context=folders${suffix}`;
     }
 }
+
+export function isMusicFolder(item: ItemDto | undefined, view?: FolderView) {
+    return !!item && isDirectory(item, view) && (item.CollectionType || view?.collectionType) === CollectionType.Music;
+}

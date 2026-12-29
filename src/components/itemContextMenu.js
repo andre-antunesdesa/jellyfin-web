@@ -12,6 +12,8 @@ import actionsheet from './actionSheet/actionSheet';
 import { appHost } from './apphost';
 import { appRouter } from './router/appRouter';
 import itemHelper, { canEditPlaylist } from './itemHelper';
+import { isMusicFolder } from './router/folderView';
+import { playMusicFolder } from './playback/musicFolder';
 import { playbackManager } from './playback/playbackmanager';
 import toast from './toast/toast';
 import * as userSettings from '../scripts/settings/userSettings';
@@ -47,7 +49,8 @@ export async function getCommands(options) {
     const item = options.item;
     const user = options.user;
 
-    const canPlay = playbackManager.canPlay(item);
+    const musicFolder = isMusicFolder(item, options.folderView);
+    const canPlay = musicFolder || playbackManager.canPlay(item);
 
     const commands = [];
 
@@ -86,7 +89,7 @@ export async function getCommands(options) {
         }
     }
 
-    if (playbackManager.canQueue(item)) {
+    if (musicFolder ? playbackManager.canQueueMediaType('Audio') : playbackManager.canQueue(item)) {
         if (options.queue !== false) {
             commands.push({
                 name: globalize.translate('AddToPlayQueue'),
@@ -395,6 +398,11 @@ function executeCommand(item, id, options) {
     const api = ServerConnections.getApi(serverId);
 
     return new Promise(function (resolve, reject) {
+        if (isMusicFolder(item, options.folderView) && [ 'play', 'resume', 'queue', 'queuenext', 'shuffle' ].includes(id)) {
+            playMusicFolder(item, id).then(getResolveFunction(resolve, id), reject);
+            return;
+        }
+
         // eslint-disable-next-line sonarjs/max-switch-cases
         switch (id) {
             case 'addtocollection':

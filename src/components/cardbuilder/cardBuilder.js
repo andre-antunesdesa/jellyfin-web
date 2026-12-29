@@ -23,6 +23,7 @@ import itemHelper from '../itemHelper';
 import layoutManager from '../layoutManager';
 import { playbackManager } from '../playback/playbackmanager';
 import { appRouter } from '../router/appRouter';
+import { isMusicFolder } from '../router/folderView';
 import itemShortcuts from '../shortcuts';
 
 import 'elements/emby-button/paper-icon-button-light';
@@ -983,7 +984,7 @@ function buildCard(index, item, apiClient, options) {
     let additionalCardContent = '';
 
     if (layoutManager.desktop && !options.disableHoverMenu) {
-        additionalCardContent += getHoverMenuHtml(item, action);
+        additionalCardContent += getHoverMenuHtml(item, action, options.folderView);
     }
 
     return '<' + tagName + ' data-index="' + index + '"' + timerAttributes + actionAttribute + ' data-isfolder="' + (item.IsFolder || false) + '" data-serverid="' + (item.ServerId || options.serverId) + '" data-id="' + (item.Id || item.ItemId) + '" data-type="' + item.Type + '"' + mediaTypeData + collectionTypeData + channelIdData + pathData + positionTicksData + collectionIdData + playlistIdData + contextData + parentIdData + startDate + endDate + ' data-prefix="' + escapeHtml(prefix) + '" class="' + className + '"' + ariaLabelAttribute + '>' + cardImageContainerOpen + innerCardFooter + cardImageContainerClose + overlayButtons + additionalCardContent + cardScalableClose + outerCardFooter + cardBoxClose + '</' + tagName + '>';
@@ -993,16 +994,17 @@ function buildCard(index, item, apiClient, options) {
  * Generates HTML markup for the card overlay.
  * @param {object} item - Item used to generate the card overlay.
  * @param {string} action - Action assigned to the overlay.
+ * @param {object} [folderView] - Current folder context.
  * @returns {string} HTML markup of the card overlay.
  */
-function getHoverMenuHtml(item, action) {
+function getHoverMenuHtml(item, action, folderView) {
     let html = '';
 
     html += '<div class="cardOverlayContainer itemAction" data-action="' + action + '">';
 
     const btnCssClass = 'cardOverlayButton cardOverlayButton-hover itemAction paper-icon-button-light';
 
-    if (playbackManager.canPlay(item)) {
+    if (isMusicFolder(item, folderView) || playbackManager.canPlay(item)) {
         html += `<button is="paper-icon-button-light" class="${btnCssClass} cardOverlayFab-primary" data-action="${ItemAction.Resume}" title="${globalize.translate('Play')}"><span class="material-icons cardOverlayButtonIcon cardOverlayButtonIcon-hover play_arrow" aria-hidden="true"></span></button>`;
     }
 

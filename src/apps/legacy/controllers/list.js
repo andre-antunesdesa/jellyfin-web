@@ -1,6 +1,8 @@
 import { getLibraryApi } from '@jellyfin/sdk/lib/utils/api/library-api';
-import { getFolderView } from 'components/router/folderView';
+import { getFolderView, isMusicFolder } from 'components/router/folderView';
+import { playMusicFolder } from 'components/playback/musicFolder';
 import { toItemsRequest } from 'lib/jellyfin-apiclient/utils/legacyItemsQuery';
+import Events from 'utils/events';
 import globalize from 'lib/globalize';
 import listView from 'components/listview/listview';
 import * as userSettings from 'scripts/settings/userSettings';
@@ -761,6 +763,9 @@ class ItemsView {
 
         function play() {
             const currentItem = self.currentItem;
+            if (isMusicFolder(currentItem, self.itemsContainer.folderView)) {
+                return playMusicFolder(currentItem, 'play', modifyQueryWithFilters(self, {}));
+            }
 
             if (currentItem && !self.hasFilters) {
                 const values = self.getSortValues();
@@ -782,8 +787,19 @@ class ItemsView {
             }
         }
 
+        function updateQueueButton() {
+            const item = self.currentItem;
+            const canQueue = isMusicFolder(item, self.itemsContainer.folderView) ?
+                playbackManager.canQueueMediaType('Audio') :
+                item && playbackManager.canQueue(item);
+            hideOrShowAll(view.querySelectorAll('.btnQueue'), !canQueue);
+        }
+
         function queue() {
             const currentItem = self.currentItem;
+            if (isMusicFolder(currentItem, self.itemsContainer.folderView)) {
+                return playMusicFolder(currentItem, 'queue', modifyQueryWithFilters(self, {}));
+            }
 
             if (currentItem && !self.hasFilters) {
                 playbackManager.queue({
@@ -800,6 +816,9 @@ class ItemsView {
 
         function shuffle() {
             const currentItem = self.currentItem;
+            if (isMusicFolder(currentItem, self.itemsContainer.folderView)) {
+                return playMusicFolder(currentItem, 'shuffle', modifyQueryWithFilters(self, {}));
+            }
 
             if (currentItem && !self.hasFilters) {
                 playbackManager.shuffle(currentItem);
@@ -871,6 +890,9 @@ class ItemsView {
         self.itemsContainer.fetchData = fetchData;
         self.itemsContainer.getItemsHtml = getItemsHtml;
         view.addEventListener('viewshow', function (e) {
+            if (params.context === CollectionType.Folders && params.collectionType === CollectionType.Music) {
+                Events.on(playbackManager, 'playerchange', updateQueueButton);
+            }
             const isRestored = e.detail.isRestored;
 
             if (!isRestored) {
@@ -888,6 +910,7 @@ class ItemsView {
 
                 self.currentItem = item;
                 self.itemsContainer.folderView = getFolderView(item, params);
+                const musicFolder = isMusicFolder(item, self.itemsContainer.folderView);
                 const refresh = !isRestored;
                 self.itemsContainer.resume({
                     refresh: refresh
@@ -904,12 +927,14 @@ class ItemsView {
                 }
 
                 const itemType = item ? item.Type : null;
+                // Music CollectionFolders also support playback in the Folders view.
+                const playableCollection = itemType !== 'CollectionFolder' || musicFolder
+                    || item.CollectionType === CollectionType.Homevideos || item.CollectionType === CollectionType.Musicvideos;
 
                 if ((itemType === 'MusicGenre' || params.type !== 'Programs' && itemType !== 'Channel')
                     // Folder, Playlist views
                     && itemType !== 'UserView'
-                    // Only Photo (homevideos) and Music Video CollectionFolders are supported
-                    && !(itemType === 'CollectionFolder' && item?.CollectionType !== CollectionType.Homevideos && item?.CollectionType !== CollectionType.Musicvideos)
+                    && playableCollection
                 ) {
                     // Show Play All buttons
                     hideOrShowAll(view.querySelectorAll('.btnPlay'), false);
@@ -921,8 +946,7 @@ class ItemsView {
                 if ((itemType === 'MusicGenre' || params.type !== 'Programs' && params.type !== 'nextup' && itemType !== 'Channel')
                     // Folder, Playlist views
                     && itemType !== 'UserView'
-                    // Only Photo (homevideos) and Music Video CollectionFolders are supported
-                    && !(itemType === 'CollectionFolder' && item?.CollectionType !== CollectionType.Homevideos && item?.CollectionType !== CollectionType.Musicvideos)
+                    && playableCollection
                 ) {
                     // Show Shuffle buttons
                     hideOrShowAll(view.querySelectorAll('.btnShuffle'), false);
@@ -931,13 +955,7 @@ class ItemsView {
                     hideOrShowAll(view.querySelectorAll('.btnShuffle'), true);
                 }
 
-                if (item && playbackManager.canQueue(item)) {
-                    // Show Queue button
-                    hideOrShowAll(view.querySelectorAll('.btnQueue'), false);
-                } else {
-                    // Hide Queue button
-                    hideOrShowAll(view.querySelectorAll('.btnQueue'), true);
-                }
+                updateQueueButton();
             });
 
             if (!isRestored) {
@@ -951,6 +969,7 @@ class ItemsView {
             });
         });
         view.addEventListener('viewhide', function () {
+            Events.off(playbackManager, 'playerchange', updateQueueButton);
             const itemsContainer = self.itemsContainer;
 
             if (itemsContainer) {

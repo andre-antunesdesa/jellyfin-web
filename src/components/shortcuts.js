@@ -8,6 +8,8 @@ import { ItemAction } from 'constants/itemAction';
 import { ServerConnections } from 'lib/jellyfin-apiclient';
 import Events from 'utils/events';
 
+import { isMusicFolder } from './router/folderView';
+import { playMusicFolder } from './playback/musicFolder';
 import { playbackManager } from './playback/playbackmanager';
 import inputManager from '../scripts/inputManager';
 import { appRouter } from './router/appRouter';
@@ -240,6 +242,10 @@ function executeAction(card, target, action) {
 
     if (item.MediaType === 'Photo' && action === ItemAction.Link) {
         action = ItemAction.Play;
+    }
+
+    if ([ ItemAction.Play, ItemAction.Resume, ItemAction.Queue ].includes(action) && isMusicFolder(item, itemsContainer?.folderView)) {
+        return playMusicFolder(item, action);
     }
 
     switch (action) {

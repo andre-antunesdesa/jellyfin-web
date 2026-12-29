@@ -695,7 +695,7 @@ export class UserSettings {
      * use this one)
      * @param {string} key - Filter key.
      * @param {string} defaultSortBy - Default SortBy value.
-     * @return {Object} sortOptions object
+     * @return {{ sortBy: string, sortOrder: string }} sortOptions object
      */
     getSortValuesLegacy(key, defaultSortBy) {
         return {

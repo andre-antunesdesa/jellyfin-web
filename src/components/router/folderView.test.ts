@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getFolderView, getFolderViewUrl } from './folderView';
+import { getFolderView, getFolderViewUrl, isMusicFolder } from './folderView';
 
 const folders = getFolderView({ CollectionType: 'folders' }, {});
 const music = { Id: 'music', ServerId: 'server', IsFolder: true, Type: 'CollectionFolder', CollectionType: 'music' } as const;
@@ -10,15 +10,18 @@ const view = getFolderView(music, { context: 'folders', collectionType: 'music' 
 describe('plain folder navigation', () => {
     it('enters Music from Folders and preserves its type at each level', () => {
         expect(getFolderViewUrl(music, folders)).toBe('#/list?parentId=music&serverId=server&context=folders&collectionType=music');
+        expect(isMusicFolder(music, folders)).toBe(true);
         for (const Type of [ 'Folder', 'MusicArtist', 'MusicAlbum' ] as const) {
             const item = { ...directory, Type };
             expect(getFolderViewUrl(item, view)).toBe('#/list?parentId=child&serverId=server&context=folders&collectionType=music');
+            expect(isMusicFolder(item, view)).toBe(true);
         }
     });
 
-    it('keeps non-music directories in Folders', () => {
+    it('keeps non-music directories in Folders without changing playback', () => {
         const photos = { context: 'folders', collectionType: 'homevideos' };
         expect(getFolderViewUrl({ ...directory, Type: 'PhotoAlbum' }, photos)).toContain('context=folders&collectionType=homevideos');
+        expect(isMusicFolder(directory, photos)).toBe(false);
         expect(getFolderViewUrl(directory, folders)).toBe('#/list?parentId=child&serverId=server&context=folders');
     });
 
