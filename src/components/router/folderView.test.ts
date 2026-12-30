@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getFolderView, getFolderViewUrl, isMusicFolder } from './folderView';
+import { getFolderView, getFolderViewItem, getFolderViewUrl, isMusicFolder } from './folderView';
 
 const folders = getFolderView({ CollectionType: 'folders' }, {});
 const music = { Id: 'music', ServerId: 'server', IsFolder: true, Type: 'CollectionFolder', CollectionType: 'music' } as const;
@@ -16,6 +16,17 @@ describe('plain folder navigation', () => {
             expect(getFolderViewUrl(item, view)).toBe('#/list?parentId=child&serverId=server&context=folders&collectionType=music');
             expect(isMusicFolder(item, view)).toBe(true);
         }
+    });
+
+    it('shows physical directory names for music containers only in Folders', () => {
+        const album = { ...directory, Type: 'MusicAlbum', Path: '/Classical/Ludwig van Beethoven', Name: 'Symphonies' } as const;
+        const artist = { ...directory, Type: 'MusicArtist', Path: 'D:\\Music\\Artist Vol. 1', Name: 'Artist' } as const;
+        expect(getFolderViewItem(album, view).Name).toBe('Ludwig van Beethoven');
+        expect(getFolderViewItem(artist, view).Name).toBe('Artist Vol. 1');
+        expect(getFolderViewItem(album)).toBe(album);
+        expect(getFolderViewItem({ ...album, Path: null }, view).Name).toBe('Symphonies');
+        expect(getFolderViewItem({ ...album, Type: 'Audio', IsFolder: false }, view).Name).toBe('Symphonies');
+        expect(getFolderViewItem(music, folders)).toBe(music);
     });
 
     it('keeps non-music directories in Folders without changing playback', () => {

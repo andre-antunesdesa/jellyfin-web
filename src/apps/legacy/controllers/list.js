@@ -1,5 +1,5 @@
 import { getLibraryApi } from '@jellyfin/sdk/lib/utils/api/library-api';
-import { getFolderView, isMusicFolder } from 'components/router/folderView';
+import { getFolderView, getFolderViewItem, isMusicFolder } from 'components/router/folderView';
 import { playMusicFolder } from 'components/playback/musicFolder';
 import { toItemsRequest } from 'lib/jellyfin-apiclient/utils/legacyItemsQuery';
 import Events from 'utils/events';
@@ -536,6 +536,10 @@ class ItemsView {
 
         function getItemsHtml(items) {
             const settings = self.getViewSettings();
+            const folderView = self.itemsContainer.folderView;
+            if (folderView) {
+                items = items.map(item => getFolderViewItem(item, folderView));
+            }
 
             if (settings.imageType === 'list') {
                 return listView.getListViewHtml({
@@ -641,9 +645,9 @@ class ItemsView {
             posterOptions.lines = lines;
             posterOptions.items = items;
 
-            if (self.itemsContainer.folderView) {
-                posterOptions.folderView = self.itemsContainer.folderView;
-                posterOptions.context = posterOptions.folderView.context;
+            if (folderView) {
+                posterOptions.folderView = folderView;
+                posterOptions.context = folderView.context;
             }
 
             return cardBuilder.getCardsHtml(posterOptions);
@@ -721,7 +725,7 @@ class ItemsView {
             }
 
             if (item) {
-                return item.Name;
+                return getFolderViewItem(item, params).Name;
             }
 
             if (params.type === 'Movie') {

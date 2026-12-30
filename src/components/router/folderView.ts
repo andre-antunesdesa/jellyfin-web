@@ -37,6 +37,16 @@ function isDirectory(item: ItemDto, view?: FolderView) {
         && directoryTypes.has(item.Type || '') && !virtualLibraries.has(item.CollectionType || '');
 }
 
+/** An artist or album title can come from a track several directories below this folder. */
+export function getFolderViewItem(item: ItemDto, view?: FolderView): ItemDto {
+    if (!isDirectory(item, view) || (item.Type !== BaseItemKind.MusicAlbum && item.Type !== BaseItemKind.MusicArtist)) {
+        return item;
+    }
+
+    const name = item.Path?.split(/[\\/]/).pop();
+    return name && name !== item.Name ? { ...item, Name: name } : item;
+}
+
 export function getFolderViewUrl(item: ItemDto, view?: FolderView) {
     if (isDirectory(item, view)) {
         const type = item.CollectionType || view?.collectionType;
